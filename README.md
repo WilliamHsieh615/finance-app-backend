@@ -1434,7 +1434,7 @@
     -- (V1 DB AP)帳本表
     CREATE TABLE ledgers (
         id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
-        user_id                          BIGINT         NOT NULL,
+        created_by_user_id               BIGINT         NOT NULL,
         workspace_id                     BIGINT         NOT NULL,
         ledger_type_id                   BIGINT         NOT NULL,
         base_currency_id                 BIGINT         NOT NULL,                        -- 帳本基準幣
@@ -1450,7 +1450,7 @@
         deleted_date                     DATETIME       NULL,                            -- 刪除時間 (由後端寫入)
 
         UNIQUE (workspace_id, ledger_type_id, name),
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE RESTRICT ON UPDATE CASCADE,
         FOREIGN KEY (ledger_type_id) REFERENCES ledger_types(id) ON DELETE RESTRICT ON UPDATE CASCADE,
         FOREIGN KEY (base_currency_id) REFERENCES currencies(id) ON DELETE RESTRICT ON UPDATE CASCADE,
         FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE RESTRICT ON UPDATE CASCADE
