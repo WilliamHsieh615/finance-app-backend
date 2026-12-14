@@ -2543,6 +2543,18 @@
         FOREIGN KEY (currency_id) REFERENCES currencies(id) ON DELETE RESTRICT ON UPDATE CASCADE
     );
 
+    -- (V1 DB AP)期初餘額表
+    CREATE TABLE account_opening_balances (
+        account_id                       BIGINT         NOT NULL,
+        journal_entry_id                 BIGINT         NOT NULL,
+        created_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+        PRIMARY KEY (account_id),
+        UNIQUE (journal_entry_id),
+        FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        FOREIGN KEY (journal_entry_id) REFERENCES journal_entries(id) ON DELETE RESTRICT ON UPDATE CASCADE
+    );
+
     -- (V1 DB AP)分錄交易明細表
     CREATE TABLE transaction_entries (
         id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
