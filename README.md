@@ -1785,7 +1785,6 @@
 
         name                             VARCHAR(100)   NOT NULL,
         legal_name                       VARCHAR(150)   NULL,
-        initial_balance                  DECIMAL(18,8)  NOT NULL DEFAULT 0,              -- 初始餘額 (不會變更)
         current_balance                  DECIMAL(18,8)  NOT NULL DEFAULT 0,              -- 現在餘額 (會一直 update)
         is_active                        BOOLEAN        NOT NULL DEFAULT TRUE,           -- 是否啟用
         note                             VARCHAR(255),                                   -- 備註
