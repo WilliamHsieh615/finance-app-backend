@@ -1746,6 +1746,28 @@
         FOREIGN KEY (normal_balance_type_id) REFERENCES normal_balance_types(id) ON DELETE RESTRICT ON UPDATE CASCADE
     );
 
+    -- (V1 DB AP)會計科目表
+    CREATE TABLE chart_of_accounts (
+        id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
+        workspace_id                     BIGINT         NOT NULL,
+        account_class_id                 BIGINT         NOT NULL,
+    
+        code                             VARCHAR(50)    NOT NULL,
+        name                             VARCHAR(100)   NOT NULL,
+        note                             VARCHAR(255)   NULL,
+        is_active                        BOOLEAN        NOT NULL DEFAULT TRUE,
+    
+        created_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        deleted_date                     DATETIME       NULL,
+        
+        UNIQUE (workspace_id, code),
+        INDEX (account_class_id),
+
+        FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        FOREIGN KEY (account_class_id) REFERENCES account_classes(id) ON DELETE RESTRICT ON UPDATE CASCADE
+    );
+
     -- (V1 DB AP)帳戶種類表
     CREATE TABLE account_types (
         id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
@@ -1781,6 +1803,7 @@
         id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
         ledger_id                        BIGINT         NOT NULL,
         account_type_id                  BIGINT         NOT NULL,
+        chart_of_account_id              BIGINT         NOT NULL,
         currency_id                      BIGINT         NOT NULL,
 
         name                             VARCHAR(100)   NOT NULL,
@@ -1797,7 +1820,9 @@
         INDEX(ledger_id),
         INDEX(account_type_id),
         INDEX(currency_id),
+        INDEX(chart_of_account_id),
         FOREIGN KEY (ledger_id) REFERENCES ledgers(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        FOREIGN KEY (chart_of_account_id) REFERENCES chart_of_accounts (id) ON DELETE RESTRICT ON UPDATE CASCADE,
         FOREIGN KEY (account_type_id) REFERENCES account_types(id) ON DELETE RESTRICT ON UPDATE CASCADE,
         FOREIGN KEY (currency_id) REFERENCES currencies(id) ON DELETE RESTRICT ON UPDATE CASCADE
     );
