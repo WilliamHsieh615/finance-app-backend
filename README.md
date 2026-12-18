@@ -1755,6 +1755,7 @@
         code                             VARCHAR(50)    NOT NULL,
         name                             VARCHAR(100)   NOT NULL,
         note                             VARCHAR(255)   NULL,
+        is_system                        BOOLEAN        NOT NULL DEFAULT FALSE,
         is_active                        BOOLEAN        NOT NULL DEFAULT TRUE,
     
         created_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
