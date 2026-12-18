@@ -1351,4 +1351,73 @@ public abstract class IntegrationTestSupport {
             """
         );
     }
+
+    protected void insertChartOfAccountTemplateDefinitions() {
+
+        jdbcTemplate.update("""
+            INSERT INTO chart_of_account_templates (
+                code, name, note, is_active
+            )
+            VALUES (
+                'BASIC',
+                '基礎會計科目範本',
+                '工作區共用的基礎會計科目',
+                TRUE
+            )
+            """);
+
+        jdbcTemplate.update("""
+            INSERT INTO chart_of_account_template_items (
+                chart_of_account_template_id,
+                account_class_id,
+                code,
+                name,
+                note,
+                is_system,
+                is_active
+            )
+            SELECT
+                coat.id,
+                ac.id,
+                fixture.code,
+                fixture.name,
+                fixture.note,
+                TRUE,
+                TRUE
+            FROM (
+                SELECT 'ASSET' AS class_code,
+                    'CASH_ON_HAND' AS code,
+                    '庫存現金' AS name,
+                    '記錄現金餘額異動' AS note
+
+                UNION ALL SELECT
+                    'ASSET', 'BANK_DEPOSITS',
+                    '銀行存款', '記錄銀行存款異動'
+
+                UNION ALL SELECT
+                    'ASSET', 'E_WALLET_BALANCE',
+                    '電子錢包餘額', '記錄電子錢包餘額異動'
+
+                UNION ALL SELECT
+                    'LIABILITY', 'CREDIT_CARD_PAYABLE',
+                    '信用卡應付款', '記錄信用卡應付款項'
+
+                UNION ALL SELECT
+                    'EQUITY', 'OPENING_BALANCE_EQUITY',
+                    '期初餘額權益', '維持期初分錄借貸平衡'
+
+                UNION ALL SELECT
+                    'INCOME', 'GENERAL_INCOME',
+                    '一般收入', '記錄一般性收入'
+
+                UNION ALL SELECT
+                    'EXPENSE', 'GENERAL_EXPENSE',
+                    '一般費用', '記錄一般性費用支出'
+            ) fixture
+            JOIN account_classes ac
+                ON ac.code = fixture.class_code
+            JOIN chart_of_account_templates coat
+                ON coat.code = 'BASIC'
+            """);
+    }
 }

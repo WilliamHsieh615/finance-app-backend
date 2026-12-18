@@ -2,6 +2,9 @@ package com.williamhsieh.financeapp.finance.account.entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
+
+import org.hibernate.annotations.ColumnDefault;
 
 import com.williamhsieh.financeapp.finance.ledger.entity.Ledger;
 import com.williamhsieh.financeapp.reference.currency.entity.Currency;
@@ -45,6 +48,10 @@ public class Account {
     private AccountType accountType;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "chart_of_account_id", nullable = false)
+    private ChartOfAccount chartOfAccount;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "currency_id", nullable = false)
     private Currency currency;
 
@@ -53,14 +60,6 @@ public class Account {
 
     @Column(name = "legal_name", length = 150)
     private String legalName;
-
-    @Column(
-        name = "initial_balance",
-        nullable = false,
-        precision = 18,
-        scale = 8
-    )
-    private BigDecimal initialBalance = BigDecimal.ZERO;
 
     @Column(
         name = "current_balance",
@@ -76,6 +75,7 @@ public class Account {
     @Column(name = "note", length = 255)
     private String note;
 
+    @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(
         name = "created_date",
         nullable = false,
@@ -84,6 +84,7 @@ public class Account {
     )
     private LocalDateTime createdDate;
 
+    @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(
         name = "updated_date",
         nullable = false,
@@ -96,6 +97,22 @@ public class Account {
     private LocalDateTime deletedDate;
 
     protected Account() {
+    }
+
+    public Account(
+        Ledger ledger,
+        AccountType accountType,
+        ChartOfAccount chartOfAccount,
+        Currency currency,
+        String name
+    ) {
+        this.ledger = ledger;
+        this.accountType = accountType;
+        this.chartOfAccount = java.util.Objects.requireNonNull(
+            chartOfAccount, "會計科目不可為空"
+        );
+        this.currency = currency;
+        this.name = name;
     }
 
     public Long getId() {
@@ -112,6 +129,10 @@ public class Account {
 
     public AccountType getAccountType() {
         return accountType;
+    }
+
+    public ChartOfAccount getChartOfAccount() {
+        return chartOfAccount;
     }
 
     public void setAccountType(AccountType accountType) {
@@ -142,14 +163,6 @@ public class Account {
         this.legalName = legalName;
     }
 
-    public BigDecimal getInitialBalance() {
-        return initialBalance;
-    }
-
-    public void setInitialBalance(BigDecimal initialBalance) {
-        this.initialBalance = initialBalance;
-    }
-
     public BigDecimal getCurrentBalance() {
         return currentBalance;
     }
@@ -160,6 +173,25 @@ public class Account {
 
     public boolean isActive() {
         return active;
+    }
+
+    public void deactivate() {
+        this.active = false;
+    }
+
+    public void activate() {
+        this.active = true;
+    }
+
+    public void softDelete(LocalDateTime deletedDate) {
+        if (this.deletedDate != null) {
+            return;
+        }
+
+        this.deletedDate = Objects.requireNonNull(
+            deletedDate, "刪除時間不可為空"
+        );
+        this.active = false;
     }
 
     public void setActive(boolean active) {

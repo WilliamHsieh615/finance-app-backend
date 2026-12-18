@@ -18,4 +18,6 @@ public interface RecurringTransactionEntryRepository
         Long recurringJournalEntryId,
         int lineNumber
     );
+
+    boolean existsByAccount_Id(Long accountId);
 }

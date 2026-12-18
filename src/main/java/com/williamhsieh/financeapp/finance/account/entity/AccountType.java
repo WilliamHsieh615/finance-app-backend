@@ -232,4 +232,8 @@ public class AccountType {
 
         return direction;
     }
+
+    public boolean isUserCreatable() {
+        return !"OPENING_BALANCE_EQUITY".equals(this.code);
+    }
 }

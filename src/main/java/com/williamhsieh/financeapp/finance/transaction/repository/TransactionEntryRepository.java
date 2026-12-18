@@ -18,4 +18,13 @@ public interface TransactionEntryRepository
         Long journalEntryId,
         int lineNumber
     );
+
+    boolean existsByAccount_Id(Long accountId);
+
+    boolean existsByAccount_IdAndJournalEntry_PostedDateIsNotNull(Long accountId);
+
+    List<TransactionEntry> findAllByJournalEntry_IdAndAccount_IdAndDeletedDateIsNull(
+        Long journalEntryId,
+        Long accountId
+    );
 }

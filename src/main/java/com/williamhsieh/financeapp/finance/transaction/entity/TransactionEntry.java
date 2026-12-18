@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 
 import com.williamhsieh.financeapp.finance.account.entity.Account;
 import com.williamhsieh.financeapp.reference.currency.entity.Currency;
+import com.williamhsieh.financeapp.finance.account.entity.ChartOfAccount;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -17,6 +18,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Table(
@@ -85,6 +88,16 @@ public class TransactionEntry {
         optional = false
     )
     @JoinColumn(
+        name = "chart_of_account_id",
+        nullable = false
+    )
+    private ChartOfAccount chartOfAccount;
+
+    @ManyToOne(
+        fetch = FetchType.LAZY,
+        optional = false
+    )
+    @JoinColumn(
         name = "transaction_type_id",
         nullable = false
     )
@@ -144,6 +157,7 @@ public class TransactionEntry {
     )
     private String note;
 
+    @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(
         name = "created_date",
         nullable = false,
@@ -152,6 +166,7 @@ public class TransactionEntry {
     )
     private LocalDateTime createdDate;
 
+    @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(
         name = "updated_date",
         nullable = false,
@@ -164,6 +179,31 @@ public class TransactionEntry {
     private LocalDateTime deletedDate;
 
     protected TransactionEntry() {
+    }
+
+    public TransactionEntry(
+        JournalEntry journalEntry,
+        int lineNumber,
+        Account account,
+        ChartOfAccount chartOfAccount,
+        TransactionType transactionType,
+        BigDecimal debitAmount,
+        BigDecimal creditAmount
+    ) {
+        this.journalEntry = journalEntry;
+        this.account = account;
+        this.chartOfAccount = java.util.Objects.requireNonNull(
+            chartOfAccount, "會計科目不可為空"
+        );
+        this.transactionType = transactionType;
+
+        setLineNumber(lineNumber);
+        setDebitAmount(debitAmount);
+        setCreditAmount(creditAmount);
+
+        if (!hasValidEntrySide()) {
+            throw new IllegalArgumentException("分錄必須只有一側借貸金額大於零");
+        }
     }
 
     public Long getId() {
@@ -204,6 +244,10 @@ public class TransactionEntry {
         Account account
     ) {
         this.account = account;
+    }
+
+    public ChartOfAccount getChartOfAccount() {
+        return chartOfAccount;
     }
 
     public TransactionType getTransactionType() {

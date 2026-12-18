@@ -17,6 +17,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
+import org.hibernate.annotations.ColumnDefault;
+
 @Entity
 @Table(
     name = "journal_entries",
@@ -120,6 +122,7 @@ public class JournalEntry {
     )
     private String note;
 
+    @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(
         name = "created_date",
         nullable = false,
@@ -128,6 +131,7 @@ public class JournalEntry {
     )
     private LocalDateTime createdDate;
 
+    @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(
         name = "updated_date",
         nullable = false,
@@ -140,6 +144,22 @@ public class JournalEntry {
     private LocalDateTime deletedDate;
 
     protected JournalEntry() {
+    }
+
+    public JournalEntry(
+        User user,
+        TransactionSource transactionSource,
+        TransactionStatus transactionStatus,
+        Currency currency,
+        String journalNumber,
+        LocalDateTime transactionDate
+    ) {
+        this.user = user;
+        this.transactionSource = transactionSource;
+        this.transactionStatus = transactionStatus;
+        this.currency = currency;
+        this.journalNumber = journalNumber;
+        this.transactionDate = transactionDate;
     }
 
     public Long getId() {

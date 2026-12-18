@@ -1,9 +1,11 @@
 package com.williamhsieh.financeapp.finance.ledger.entity;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 import com.williamhsieh.financeapp.identity.user.entity.User;
 import com.williamhsieh.financeapp.reference.currency.entity.Currency;
+import com.williamhsieh.financeapp.workspace.entity.Workspace;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -16,17 +18,15 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
+import org.hibernate.annotations.ColumnDefault;
+
 @Entity
 @Table(
     name = "ledgers",
     uniqueConstraints = {
         @UniqueConstraint(
-            name = "uk_ledgers_user_type_name",
-            columnNames = {
-                "user_id",
-                "ledger_type_id",
-                "name"
-            }
+            name = "uk_ledgers_workspace_type_name",
+            columnNames = {"workspace_id", "ledger_type_id", "name"}
         )
     }
 )
@@ -37,8 +37,12 @@ public class Ledger {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @JoinColumn(name = "created_by_user_id", nullable = false)
+    private User createdByUser;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "workspace_id", nullable = false)
+    private Workspace workspace;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "ledger_type_id", nullable = false)
@@ -63,6 +67,7 @@ public class Ledger {
     @Column(name = "archived_date")
     private LocalDateTime archivedDate;
 
+    @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(
         name = "created_date",
         nullable = false,
@@ -71,6 +76,7 @@ public class Ledger {
     )
     private LocalDateTime createdDate;
 
+    @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(
         name = "updated_date",
         nullable = false,
@@ -85,16 +91,30 @@ public class Ledger {
     protected Ledger() {
     }
 
+    public Ledger(
+        Workspace workspace,
+        User createdByUser,
+        LedgerType ledgerType,
+        Currency baseCurrency,
+        String name
+    ) {
+        this.workspace = workspace;
+        this.createdByUser = createdByUser;
+        this.ledgerType = ledgerType;
+        this.baseCurrency = baseCurrency;
+        this.name = name;
+    }
+
     public Long getId() {
         return id;
     }
 
-    public User getUser() {
-        return user;
+    public Workspace getWorkspace() {
+        return workspace;
     }
 
-    public void setUser(User user) {
-        this.user = user;
+    public User getCreatedByUser() {
+        return createdByUser;
     }
 
     public LedgerType getLedgerType() {
@@ -151,6 +171,33 @@ public class Ledger {
 
     public void setArchivedDate(LocalDateTime archivedDate) {
         this.archivedDate = archivedDate;
+    }
+
+    public void archive(LocalDateTime archivedDate) {
+        if (this.archived) {
+            return;
+        }
+
+        this.archivedDate = Objects.requireNonNull(
+            archivedDate, "封存時間不可為空"
+        );
+        this.archived = true;
+    }
+
+    public void unarchive() {
+        this.archived = false;
+        this.archivedDate = null;
+    }
+
+    public void softDelete(LocalDateTime deletedDate) {
+        if (this.deletedDate != null) {
+            return;
+        }
+
+        this.deletedDate = Objects.requireNonNull(
+            deletedDate, "刪除時間不可為空"
+        );
+        this.active = false;
     }
 
     public LocalDateTime getCreatedDate() {
