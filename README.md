@@ -2586,6 +2586,7 @@
         line_number                      INT            NOT NULL,
     
         account_id                       BIGINT         NOT NULL,
+        chart_of_account_id              BIGINT         NOT NULL,
         transaction_type_id              BIGINT         NOT NULL,
     
         price                            DECIMAL(18,8)  NULL,
@@ -2611,11 +2612,14 @@
         INDEX (journal_entry_id),
         INDEX (account_id),
         INDEX (transaction_type_id),
+        INDEX (original_currency_id),
+        INDEX (chart_of_account_id),
     
         FOREIGN KEY (journal_entry_id) REFERENCES journal_entries(id) ON DELETE RESTRICT ON UPDATE CASCADE,
         FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE RESTRICT ON UPDATE CASCADE,
         FOREIGN KEY (transaction_type_id) REFERENCES transaction_types(id) ON DELETE RESTRICT ON UPDATE CASCADE,
-        FOREIGN KEY (original_currency_id) REFERENCES currencies(id) ON DELETE SET NULL ON UPDATE CASCADE
+        FOREIGN KEY (original_currency_id) REFERENCES currencies(id) ON DELETE SET NULL ON UPDATE CASCADE,
+        FOREIGN KEY (chart_of_account_id) REFERENCES chart_of_accounts(id) ON DELETE RESTRICT ON UPDATE CASCADE
     );
 
     -- (V1 DB AP)分錄交易明細子表 (收支)
