@@ -1769,6 +1769,41 @@
         FOREIGN KEY (account_class_id) REFERENCES account_classes(id) ON DELETE RESTRICT ON UPDATE CASCADE
     );
 
+    -- (V1 DB AP)會計科目範本表
+    CREATE TABLE chart_of_account_templates (
+        id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
+        code                             VARCHAR(50)    NOT NULL UNIQUE,
+        name                             VARCHAR(100)   NOT NULL,
+        note                             VARCHAR(255)   NULL,
+        is_active                        BOOLEAN        NOT NULL DEFAULT TRUE,
+        created_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        deleted_date                     DATETIME       NULL
+    );
+
+    -- (V1 DB AP)會計科目範本明細表
+    CREATE TABLE chart_of_account_template_items (
+        id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
+        chart_of_account_template_id     BIGINT         NOT NULL,
+        account_class_id                 BIGINT         NOT NULL,
+    
+        code                             VARCHAR(50)    NOT NULL,
+        name                             VARCHAR(100)   NOT NULL,
+        note                             VARCHAR(255)   NULL,
+        is_system                        BOOLEAN        NOT NULL DEFAULT FALSE,
+        is_active                        BOOLEAN        NOT NULL DEFAULT TRUE,
+    
+        created_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        deleted_date                     DATETIME       NULL,
+    
+        UNIQUE (chart_of_account_template_id, code),
+        INDEX (account_class_id),
+    
+        FOREIGN KEY (chart_of_account_template_id) REFERENCES chart_of_account_templates(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        FOREIGN KEY (account_class_id) REFERENCES account_classes(id) ON DELETE RESTRICT ON UPDATE CASCADE
+    );
+
     -- (V1 DB AP)帳戶種類表
     CREATE TABLE account_types (
         id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
