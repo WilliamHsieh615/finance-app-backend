@@ -1804,6 +1804,56 @@
         FOREIGN KEY (account_class_id) REFERENCES account_classes(id) ON DELETE RESTRICT ON UPDATE CASCADE
     );
 
+    -- (V1 DB AP)會計科目異動類型表
+    CREATE TABLE chart_of_account_change_types (
+        id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
+        code                             VARCHAR(50)    NOT NULL UNIQUE,
+        name                             VARCHAR(100)   NOT NULL,
+        note                             VARCHAR(255)   NULL,
+        is_active                        BOOLEAN        NOT NULL DEFAULT TRUE,
+        created_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        deleted_date                     DATETIME       NULL
+    );
+
+    -- (V1 DB AP)會計科目異動歷程表
+    CREATE TABLE chart_of_account_change_logs (
+        id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
+        chart_of_account_id              BIGINT         NOT NULL,
+        chart_of_account_change_type_id  BIGINT         NOT NULL,
+        changed_by_user_id               BIGINT         NULL,
+    
+        previous_account_class_id        BIGINT         NULL,
+        new_account_class_id             BIGINT         NULL,
+    
+        previous_code                    VARCHAR(50)    NULL,
+        new_code                         VARCHAR(50)    NULL,
+    
+        previous_name                    VARCHAR(100)   NULL,
+        new_name                         VARCHAR(100)   NULL,
+    
+        previous_note                    VARCHAR(255)   NULL,
+        new_note                         VARCHAR(255)   NULL,
+    
+        previous_is_active               BOOLEAN        NULL,
+        new_is_active                    BOOLEAN        NULL,
+    
+        previous_deleted_date            DATETIME       NULL,
+        new_deleted_date                 DATETIME       NULL,
+    
+        changed_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    
+        INDEX (chart_of_account_id, changed_date),
+        INDEX (chart_of_account_change_type_id),
+        INDEX (changed_by_user_id),
+    
+        FOREIGN KEY (chart_of_account_id) REFERENCES chart_of_accounts(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        FOREIGN KEY (chart_of_account_change_type_id) REFERENCES chart_of_account_change_types(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        FOREIGN KEY (changed_by_user_id) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE,
+        FOREIGN KEY (previous_account_class_id) REFERENCES account_classes(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        FOREIGN KEY (new_account_class_id) REFERENCES account_classes(id) ON DELETE RESTRICT ON UPDATE CASCADE
+    );
+
     -- (V1 DB AP)帳戶種類表
     CREATE TABLE account_types (
         id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
