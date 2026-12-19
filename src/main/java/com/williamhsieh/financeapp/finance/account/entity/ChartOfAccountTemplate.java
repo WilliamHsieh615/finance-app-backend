@@ -1,6 +1,7 @@
 package com.williamhsieh.financeapp.finance.account.entity;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 import org.hibernate.annotations.ColumnDefault;
 
@@ -63,6 +64,25 @@ public class ChartOfAccountTemplate {
     protected ChartOfAccountTemplate() {
     }
 
+    public ChartOfAccountTemplate(
+        String code,
+        String name,
+        String note
+    ) {
+        this.code = code;
+        this.name = name;
+        this.note = note;
+        this.active = true;
+    }
+
+    public void update(
+        String name,
+        String note
+    ) {
+        this.name = name;
+        this.note = note;
+    }
+
     public Long getId() {
         return id;
     }
@@ -97,5 +117,31 @@ public class ChartOfAccountTemplate {
 
     public boolean isAvailable() {
         return active && deletedDate == null;
+    }
+
+    public void deactivate() {
+        this.active = false;
+    }
+
+    public void activate() {
+        if (this.deletedDate != null) {
+            throw new IllegalStateException(
+                "已刪除的會計科目範本不可啟用"
+            );
+        }
+
+        this.active = true;
+    }
+
+    public void softDelete(LocalDateTime deletedDate) {
+        if (this.deletedDate != null) {
+            return;
+        }
+
+        this.deletedDate = Objects.requireNonNull(
+            deletedDate, "刪除時間不可為空"
+        );
+
+        this.active = false;
     }
 }

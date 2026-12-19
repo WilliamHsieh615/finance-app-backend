@@ -20,7 +20,7 @@ import com.williamhsieh.financeapp.shared.exception.BusinessException;
 import com.williamhsieh.financeapp.identity.authorization.dto.UpdatePermissionRequest;
 import com.williamhsieh.financeapp.identity.authorization.dto.PermissionDetailResponse;
 import com.williamhsieh.financeapp.identity.authorization.constant.PermissionChangeTypeCodes;
-import com.williamhsieh.financeapp.identity.authorization.service.PermissionChangeAuditService.PermissionState;
+import com.williamhsieh.financeapp.identity.authorization.model.PermissionSnapshot;
 
 @Service
 public class PermissionManagementService {
@@ -197,10 +197,8 @@ public class PermissionManagementService {
                     )
                 );
 
-        PermissionState previousState =
-            permissionChangeAuditService.capture(
-                permission
-            );
+        PermissionSnapshot previousSnapshot =
+            PermissionSnapshot.from(permission);
 
         permission.updateDetails(
             permissionType,
@@ -217,7 +215,7 @@ public class PermissionManagementService {
             savedPermission,
             authenticatedUserId,
             PermissionChangeTypeCodes.UPDATED,
-            previousState
+            previousSnapshot
         );
 
         return permissionResponseMapper.toSummary(
@@ -267,10 +265,8 @@ public class PermissionManagementService {
             );
         }
 
-        PermissionState previousState =
-            permissionChangeAuditService.capture(
-                permission
-            );
+        PermissionSnapshot previousSnapshot =
+            PermissionSnapshot.from(permission);
 
         permission.deactivate();
 
@@ -283,7 +279,7 @@ public class PermissionManagementService {
             savedPermission,
             authenticatedUserId,
             PermissionChangeTypeCodes.DEACTIVATED,
-            previousState
+            previousSnapshot
         );
     }
 
@@ -340,10 +336,8 @@ public class PermissionManagementService {
             );
         }
 
-        PermissionState previousState =
-            permissionChangeAuditService.capture(
-                permission
-            );
+        PermissionSnapshot previousSnapshot =
+            PermissionSnapshot.from(permission);
 
         permission.activate();
 
@@ -356,7 +350,7 @@ public class PermissionManagementService {
             savedPermission,
             authenticatedUserId,
             PermissionChangeTypeCodes.RESTORED,
-            previousState
+            previousSnapshot
         );
 
         return permissionResponseMapper.toSummary(

@@ -19,6 +19,7 @@ import com.williamhsieh.financeapp.identity.authorization.constant.RoleCodes;
 import com.williamhsieh.financeapp.identity.authorization.dto.UpdateRoleRequest;
 import com.williamhsieh.financeapp.identity.authorization.dto.RoleDetailResponse;
 import com.williamhsieh.financeapp.identity.authorization.constant.RoleChangeTypeCodes;
+import com.williamhsieh.financeapp.identity.authorization.model.RoleSnapshot;
 
 @Service
 public class RoleManagementService {
@@ -186,11 +187,7 @@ public class RoleManagementService {
             );
         }
 
-        RoleChangeAuditService.RoleState
-            previousState =
-                roleChangeAuditService.capture(
-                    role
-                );
+        RoleSnapshot previousSnapshot = RoleSnapshot.from(role);
 
         role.updateDetails(
             normalizedName,
@@ -204,7 +201,7 @@ public class RoleManagementService {
             savedRole,
             authenticatedUserId,
             RoleChangeTypeCodes.UPDATED,
-            previousState
+            previousSnapshot
         );
 
         return roleResponseMapper.toSummary(
@@ -272,11 +269,7 @@ public class RoleManagementService {
             );
         }
 
-        RoleChangeAuditService.RoleState
-            previousState =
-                roleChangeAuditService.capture(
-                    role
-                );
+        RoleSnapshot previousSnapshot = RoleSnapshot.from(role);
 
         role.deactivate();
 
@@ -287,7 +280,7 @@ public class RoleManagementService {
             savedRole,
             authenticatedUserId,
             RoleChangeTypeCodes.DEACTIVATED,
-            previousState
+            previousSnapshot
         );
     }
 
@@ -330,11 +323,7 @@ public class RoleManagementService {
             );
         }
 
-        RoleChangeAuditService.RoleState
-            previousState =
-                roleChangeAuditService.capture(
-                    role
-                );
+        RoleSnapshot previousSnapshot = RoleSnapshot.from(role);
 
         role.restore();
 
@@ -345,7 +334,7 @@ public class RoleManagementService {
             savedRole,
             authenticatedUserId,
             RoleChangeTypeCodes.RESTORED,
-            previousState
+            previousSnapshot
         );
 
         return roleResponseMapper.toSummary(

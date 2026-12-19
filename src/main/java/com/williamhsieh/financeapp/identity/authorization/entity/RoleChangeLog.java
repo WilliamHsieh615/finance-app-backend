@@ -1,10 +1,12 @@
 package com.williamhsieh.financeapp.identity.authorization.entity;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 import org.hibernate.annotations.ColumnDefault;
 
 import com.williamhsieh.financeapp.identity.user.entity.User;
+import com.williamhsieh.financeapp.identity.authorization.model.RoleSnapshot;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -125,29 +127,33 @@ public class RoleChangeLog {
         Role role,
         RoleChangeType changeType,
         User changedByUser,
-        String previousName,
-        String newName,
-        String previousNote,
-        String newNote,
-        Boolean previousActive,
-        Boolean newActive,
-        LocalDateTime previousDeletedDate,
-        LocalDateTime newDeletedDate
+        RoleSnapshot previousSnapshot,
+        RoleSnapshot newSnapshot
     ) {
-        this.role = role;
-        this.changeType = changeType;
+        this.role = Objects.requireNonNull(
+            role, "角色不可為空"
+        );
+
+        this.changeType = Objects.requireNonNull(
+            changeType, "角色異動類型不可為空"
+        );
+
         this.changedByUser = changedByUser;
-        this.previousName = previousName;
-        this.newName = newName;
-        this.previousNote = previousNote;
-        this.newNote = newNote;
-        this.previousActive = previousActive;
-        this.newActive = newActive;
-        this.previousDeletedDate =
-            previousDeletedDate;
-        this.newDeletedDate =
-            newDeletedDate;
-    }
+
+        if (previousSnapshot != null) {
+            this.previousName = previousSnapshot.name();
+            this.previousNote = previousSnapshot.note();
+            this.previousActive = previousSnapshot.active();
+            this.previousDeletedDate = previousSnapshot.deletedDate();
+        }
+
+        if (newSnapshot != null) {
+            this.newName = newSnapshot.name();
+            this.newNote = newSnapshot.note();
+            this.newActive = newSnapshot.active();
+            this.newDeletedDate = newSnapshot.deletedDate();
+        }
+    }   
 
     public Long getId() {
         return id;

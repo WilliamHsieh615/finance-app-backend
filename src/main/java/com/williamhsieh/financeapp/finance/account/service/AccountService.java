@@ -253,9 +253,30 @@ public class AccountService {
     }
 
     @Transactional
-    public void activateAccount(Long userId, Long workspaceId, Long ledgerId, Long accountId) {
-        requireAccountForStatusUpdate(userId, workspaceId, ledgerId, accountId)
-            .activate();
+    public void activateAccount(
+        Long userId, Long workspaceId, Long ledgerId, Long accountId
+    ) {
+        Account account = requireAccountForStatusUpdate(
+            userId, workspaceId, ledgerId, accountId
+        );
+
+        ChartOfAccount chartOfAccount = account.getChartOfAccount();
+
+        if (!chartOfAccount.isAvailable()
+            || !chartOfAccount.getWorkspace().getId().equals(workspaceId)
+            || !chartOfAccount.getAccountClass().getId()
+                .equals(account.getAccountType().getAccountClass().getId())
+            || !chartOfAccount.getAccountClass().isActive()
+            || chartOfAccount.getAccountClass().getDeletedDate() != null) {
+
+            throw new BusinessException(
+                HttpStatus.CONFLICT,
+                "CHART_OF_ACCOUNT_UNAVAILABLE",
+                "帳戶關聯的會計科目目前不可用，無法恢復啟用"
+            );
+        }
+
+        account.activate();
     }
 
     @Transactional

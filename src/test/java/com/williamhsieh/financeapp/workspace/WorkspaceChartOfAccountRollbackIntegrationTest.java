@@ -26,6 +26,8 @@ class WorkspaceChartOfAccountRollbackIntegrationTest
     @Test
     void rollsBackWorkspaceWhenChartOfAccountInitializationFails() {
 
+        insertWorkspaceCreatePermission();
+
         jdbcTemplate.update("""
             INSERT INTO workspace_types (code, name, is_active)
             VALUES ('PERSONAL', '個人工作區', TRUE)
@@ -66,6 +68,8 @@ class WorkspaceChartOfAccountRollbackIntegrationTest
             """);
 
         insertChartOfAccountTemplateDefinitions();
+
+        insertChartOfAccountChangeTypeDefinitions();
 
         assertThat(jdbcTemplate.queryForObject("""
             SELECT COUNT(*)
@@ -110,6 +114,11 @@ class WorkspaceChartOfAccountRollbackIntegrationTest
 
         assertThat(jdbcTemplate.queryForObject(
             "SELECT COUNT(*) FROM chart_of_accounts", Long.class
+        )).isZero();
+
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM chart_of_account_change_logs",
+            Long.class
         )).isZero();
     }
 }

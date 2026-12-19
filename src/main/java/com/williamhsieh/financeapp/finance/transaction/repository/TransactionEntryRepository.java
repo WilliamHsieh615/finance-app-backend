@@ -27,4 +27,8 @@ public interface TransactionEntryRepository
         Long journalEntryId,
         Long accountId
     );
+
+    boolean existsByChartOfAccount_Id(
+        Long chartOfAccountId
+    );
 }

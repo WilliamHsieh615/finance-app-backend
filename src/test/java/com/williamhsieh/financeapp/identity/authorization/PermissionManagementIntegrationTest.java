@@ -20,6 +20,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -28,6 +29,7 @@ import com.williamhsieh.financeapp.identity.authorization.constant.PermissionCha
 import com.williamhsieh.financeapp.identity.authorization.entity.Permission;
 import com.williamhsieh.financeapp.identity.authorization.repository.PermissionRepository;
 import com.williamhsieh.financeapp.identity.authorization.service.PermissionChangeAuditService;
+import com.williamhsieh.financeapp.identity.authorization.model.PermissionSnapshot;
 
 class PermissionManagementIntegrationTest
     extends IntegrationTestSupport {
@@ -7733,6 +7735,7 @@ class PermissionManagementIntegrationTest
     }
 
     @Test
+    @Transactional
     void permissionChangeAuditServiceSupportsSystemChangeWithoutUser() {
 
         Permission permission =
@@ -7740,10 +7743,8 @@ class PermissionManagementIntegrationTest
                 .findByCodeIgnoreCase("USER_READ")
                 .orElseThrow();
 
-        var previousState =
-            permissionChangeAuditService.capture(
-                permission
-            );
+        PermissionSnapshot previousSnapshot =
+            PermissionSnapshot.from(permission);
 
         /*
         * 模擬系統自動修改後的狀態。
@@ -7760,7 +7761,7 @@ class PermissionManagementIntegrationTest
             permission,
             null,
             PermissionChangeTypeCodes.UPDATED,
-            previousState
+            previousSnapshot
         );
 
         Long logCount =
@@ -7815,6 +7816,50 @@ class PermissionManagementIntegrationTest
 
         assertThat(newNote)
             .isEqualTo("由系統自動更新");
+    }
+
+    @Test
+    @Transactional
+    void doesNotRecordPermissionChangeWhenValuesAreUnchanged() {
+
+        Permission permission = permissionRepository
+            .findByCodeIgnoreCase("USER_READ")
+            .orElseThrow();
+
+        PermissionSnapshot previousSnapshot =
+            PermissionSnapshot.from(permission);
+
+        Long previousChangeLogCount = jdbcTemplate.queryForObject("""
+            SELECT COUNT(*)
+            FROM permission_change_logs
+            WHERE permission_id = ?
+            """, Long.class, permission.getId());
+
+        // 使用原本相同的權限資料。
+        permission.updateDetails(
+            permission.getPermissionType(),
+            permission.getName(),
+            permission.getNote()
+        );
+
+        permissionChangeAuditService.recordChanged(
+            permission,
+            null,
+            PermissionChangeTypeCodes.UPDATED,
+            previousSnapshot
+        );
+
+        assertThat(PermissionSnapshot.from(permission))
+            .isEqualTo(previousSnapshot);
+
+        Long newChangeLogCount = jdbcTemplate.queryForObject("""
+            SELECT COUNT(*)
+            FROM permission_change_logs
+            WHERE permission_id = ?
+            """, Long.class, permission.getId());
+
+        assertThat(newChangeLogCount)
+            .isEqualTo(previousChangeLogCount);
     }
 
     private String loginAsAdmin()

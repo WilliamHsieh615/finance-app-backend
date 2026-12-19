@@ -1,12 +1,15 @@
 package com.williamhsieh.financeapp.identity.authorization.service;
 
-import java.time.LocalDateTime;
+import java.util.Objects;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.williamhsieh.financeapp.identity.authorization.entity.Role;
 import com.williamhsieh.financeapp.identity.authorization.entity.RoleChangeLog;
 import com.williamhsieh.financeapp.identity.authorization.entity.RoleChangeType;
+import com.williamhsieh.financeapp.identity.authorization.model.RoleSnapshot;
 import com.williamhsieh.financeapp.identity.authorization.repository.RoleChangeLogRepository;
 import com.williamhsieh.financeapp.identity.authorization.repository.RoleChangeTypeRepository;
 import com.williamhsieh.financeapp.identity.user.entity.User;
@@ -15,40 +18,21 @@ import com.williamhsieh.financeapp.identity.user.repository.UserRepository;
 @Service
 public class RoleChangeAuditService {
 
-    private final RoleChangeTypeRepository
-        changeTypeRepository;
-
-    private final RoleChangeLogRepository
-        changeLogRepository;
-
+    private final RoleChangeTypeRepository roleChangeTypeRepository;
+    private final RoleChangeLogRepository roleChangeLogRepository;
     private final UserRepository userRepository;
 
     public RoleChangeAuditService(
-        RoleChangeTypeRepository changeTypeRepository,
-        RoleChangeLogRepository changeLogRepository,
+        RoleChangeTypeRepository roleChangeTypeRepository,
+        RoleChangeLogRepository roleChangeLogRepository,
         UserRepository userRepository
     ) {
-        this.changeTypeRepository =
-            changeTypeRepository;
-
-        this.changeLogRepository =
-            changeLogRepository;
-
-        this.userRepository =
-            userRepository;
+        this.roleChangeTypeRepository = roleChangeTypeRepository;
+        this.roleChangeLogRepository = roleChangeLogRepository;
+        this.userRepository = userRepository;
     }
 
-    public RoleState capture(
-        Role role
-    ) {
-        return new RoleState(
-            role.getName(),
-            role.getNote(),
-            role.isActive(),
-            role.getDeletedDate()
-        );
-    }
-
+    @Transactional(propagation = Propagation.MANDATORY)
     public void recordCreated(
         Role role,
         Long changedByUserId,
@@ -59,22 +43,23 @@ public class RoleChangeAuditService {
             changedByUserId,
             changeTypeCode,
             null,
-            capture(role)
+            RoleSnapshot.from(role)
         );
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
     public void recordChanged(
         Role role,
         Long changedByUserId,
         String changeTypeCode,
-        RoleState previousState
+        RoleSnapshot previousSnapshot
     ) {
         recordChange(
             role,
             changedByUserId,
             changeTypeCode,
-            previousState,
-            capture(role)
+            previousSnapshot,
+            RoleSnapshot.from(role)
         );
     }
 
@@ -82,75 +67,39 @@ public class RoleChangeAuditService {
         Role role,
         Long changedByUserId,
         String changeTypeCode,
-        RoleState previousState,
-        RoleState newState
+        RoleSnapshot previousSnapshot,
+        RoleSnapshot newSnapshot
     ) {
-        RoleChangeType changeType =
-            changeTypeRepository
-                .findByCodeAndActiveTrueAndDeletedDateIsNull(
-                    changeTypeCode
-                )
-                .orElseThrow(() ->
-                    new IllegalStateException(
-                        "找不到啟用中的角色異動類型：" +
-                            changeTypeCode
-                    )
-                );
+        if (Objects.equals(previousSnapshot, newSnapshot)) {
+            return;
+        }
+
+        RoleChangeType changeType = roleChangeTypeRepository
+            .findByCodeAndActiveTrueAndDeletedDateIsNull(
+                changeTypeCode
+            )
+            .orElseThrow(() -> new IllegalStateException(
+                "找不到啟用中的角色異動類型：" + changeTypeCode
+            ));
 
         User changedByUser = null;
 
         if (changedByUserId != null) {
-            changedByUser =
-                userRepository
-                    .findByIdAndDeletedDateIsNull(
-                        changedByUserId
-                    )
-                    .orElseThrow(() ->
-                        new IllegalStateException(
-                            "找不到執行角色異動的使用者"
-                        )
-                    );
+            changedByUser = userRepository
+                .findByIdAndDeletedDateIsNull(changedByUserId)
+                .orElseThrow(() -> new IllegalStateException(
+                    "找不到執行角色異動的使用者"
+                ));
         }
 
-        RoleChangeLog changeLog =
-            new RoleChangeLog(
-                role,
-                changeType,
-                changedByUser,
+        RoleChangeLog roleChangeLog = new RoleChangeLog(
+            role,
+            changeType,
+            changedByUser,
+            previousSnapshot,
+            newSnapshot
+        );
 
-                previousState == null
-                    ? null
-                    : previousState.name(),
-
-                newState.name(),
-
-                previousState == null
-                    ? null
-                    : previousState.note(),
-
-                newState.note(),
-
-                previousState == null
-                    ? null
-                    : previousState.active(),
-
-                newState.active(),
-
-                previousState == null
-                    ? null
-                    : previousState.deletedDate(),
-
-                newState.deletedDate()
-            );
-
-        changeLogRepository.save(changeLog);
-    }
-
-    public record RoleState(
-        String name,
-        String note,
-        Boolean active,
-        LocalDateTime deletedDate
-    ) {
+        roleChangeLogRepository.save(roleChangeLog);
     }
 }

@@ -12,11 +12,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.williamhsieh.financeapp.identity.authentication.security.AuthenticatedUserIdResolver;
 import com.williamhsieh.financeapp.workspace.dto.request.CreateWorkspaceRequest;
 import com.williamhsieh.financeapp.workspace.dto.response.WorkspaceResponse;
 import com.williamhsieh.financeapp.workspace.service.WorkspaceService;
+import com.williamhsieh.financeapp.identity.authorization.constant.PermissionCodes;
 
 import jakarta.validation.Valid;
 
@@ -36,6 +38,11 @@ public class WorkspaceController {
     }
 
     @PostMapping
+    @PreAuthorize(
+        "hasAuthority('" +
+            PermissionCodes.WORKSPACE_CREATE +
+        "')"
+    )
     public ResponseEntity<WorkspaceResponse> createWorkspace(
         @AuthenticationPrincipal Jwt jwt,
         @Valid @RequestBody CreateWorkspaceRequest request

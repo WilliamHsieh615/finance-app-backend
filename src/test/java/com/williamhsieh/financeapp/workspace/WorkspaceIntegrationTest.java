@@ -75,8 +75,9 @@ class WorkspaceIntegrationTest extends IntegrationTestSupport {
             """);
 
         insertAccountClassDefinitions();
-
         insertChartOfAccountTemplateDefinitions();
+        insertChartOfAccountChangeTypeDefinitions();
+        insertWorkspaceCreatePermission();
     }
 
     @Test
@@ -131,6 +132,52 @@ class WorkspaceIntegrationTest extends IntegrationTestSupport {
             "GENERAL_INCOME",
             "GENERAL_EXPENSE"
         );
+
+        Long initializedChangeLogCount = jdbcTemplate.queryForObject("""
+            SELECT COUNT(*)
+            FROM chart_of_account_change_logs cl
+            JOIN chart_of_accounts coa
+                ON coa.id = cl.chart_of_account_id
+            JOIN chart_of_account_change_types ct
+                ON ct.id = cl.chart_of_account_change_type_id
+            WHERE coa.workspace_id = ?
+            AND ct.code = 'INITIALIZED'
+            """, Long.class, workspaceId.longValue());
+
+        assertThat(initializedChangeLogCount).isEqualTo(7L);
+
+        Long validInitializedChangeLogCount =
+            jdbcTemplate.queryForObject("""
+                SELECT COUNT(*)
+                FROM chart_of_account_change_logs cl
+                JOIN chart_of_accounts coa
+                    ON coa.id = cl.chart_of_account_id
+                JOIN chart_of_account_change_types ct
+                    ON ct.id = cl.chart_of_account_change_type_id
+                JOIN workspaces w
+                    ON w.id = coa.workspace_id
+                WHERE coa.workspace_id = ?
+                AND ct.code = 'INITIALIZED'
+                AND cl.changed_by_user_id = w.created_by_user_id
+                AND cl.previous_account_class_id IS NULL
+                AND cl.previous_code IS NULL
+                AND cl.previous_name IS NULL
+                AND cl.previous_note IS NULL
+                AND cl.previous_is_active IS NULL
+                AND cl.previous_deleted_date IS NULL
+                AND cl.new_account_class_id = coa.account_class_id
+                AND cl.new_code = coa.code
+                AND cl.new_name = coa.name
+                AND (
+                    cl.new_note = coa.note
+                    OR (cl.new_note IS NULL AND coa.note IS NULL)
+                )
+                AND cl.new_is_active = TRUE
+                AND cl.new_deleted_date IS NULL
+                AND cl.changed_date IS NOT NULL
+                """, Long.class, workspaceId.longValue());
+
+        assertThat(validInitializedChangeLogCount).isEqualTo(7L);
     }
 
     @Test
@@ -307,6 +354,116 @@ class WorkspaceIntegrationTest extends IntegrationTestSupport {
                     .content(VALID_REQUEST)
             )
             .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void rejectsWorkspaceCreationWithoutWorkspaceCreatePermission()
+        throws Exception {
+
+        // 撤銷 USER 角色的工作區建立權限。
+        int updatedCount = jdbcTemplate.update("""
+            UPDATE role_permissions
+            SET is_active = FALSE
+            WHERE role_id = (
+                SELECT id FROM roles
+                WHERE code = 'USER'
+            )
+            AND permission_id = (
+                SELECT id FROM permissions
+                WHERE code = 'WORKSPACE_CREATE'
+            )
+            """);
+
+        assertThat(updatedCount).isEqualTo(1);
+
+        // 撤銷權限後才登入，取得不含該權限的 JWT。
+        String authorization = "Bearer " + login();
+
+        mockMvc.perform(
+                post(PATH)
+                    .header(HttpHeaders.AUTHORIZATION, authorization)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(VALID_REQUEST)
+            )
+            .andExpect(status().isForbidden());
+
+        entityManager.flush();
+
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT COUNT(*)
+            FROM workspaces
+            """, Long.class))
+            .isZero();
+
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT COUNT(*)
+            FROM workspace_members
+            """, Long.class))
+            .isZero();
+
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT COUNT(*)
+            FROM chart_of_accounts
+            """, Long.class))
+            .isZero();
+    }
+
+    @Test
+    void rejectsWorkspaceCreationAfterWorkspaceCreatePermissionRevoked()
+        throws Exception {
+
+        // 先登入，取得仍包含 WORKSPACE_CREATE 的 JWT。
+        String accessToken = login();
+
+        assertThat(
+            jwtDecoder.decode(accessToken)
+                .getClaimAsStringList("permissions")
+        ).contains("WORKSPACE_CREATE");
+
+        // 在 JWT 尚未過期時撤銷權限。
+        int updatedCount = jdbcTemplate.update("""
+            UPDATE role_permissions
+            SET is_active = FALSE
+            WHERE role_id = (
+                SELECT id FROM roles
+                WHERE code = 'USER'
+            )
+            AND permission_id = (
+                SELECT id FROM permissions
+                WHERE code = 'WORKSPACE_CREATE'
+            )
+            """);
+
+        assertThat(updatedCount).isEqualTo(1);
+
+        // 使用原本的 JWT 執行建立工作區操作。
+        mockMvc.perform(
+                post(PATH)
+                    .header(
+                        HttpHeaders.AUTHORIZATION,
+                        "Bearer " + accessToken
+                    )
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(VALID_REQUEST)
+            )
+            .andExpect(status().isForbidden());
+
+        entityManager.flush();
+
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT COUNT(*) FROM workspaces
+            """, Long.class))
+            .isZero();
+
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT COUNT(*) FROM workspace_members
+            """, Long.class))
+            .isZero();
+
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT COUNT(*) FROM chart_of_accounts
+            """, Long.class))
+            .isZero();
     }
 
     @Test
@@ -1736,13 +1893,17 @@ class WorkspaceIntegrationTest extends IntegrationTestSupport {
             joinedWorkspaceId, "ASSET", "CASH_ON_HAND", "庫存現金"
         );
 
-        int deletedChartOfAccountCount = jdbcTemplate.update("""
-            DELETE FROM chart_of_accounts
+        int deactivatedChartOfAccountCount = jdbcTemplate.update("""
+            UPDATE chart_of_accounts
+            SET is_active = FALSE
             WHERE workspace_id = ?
             AND code = 'CASH_ON_HAND'
             """, workspaceId.longValue());
 
-        assertThat(deletedChartOfAccountCount).isEqualTo(1);
+        assertThat(deactivatedChartOfAccountCount).isEqualTo(1);
+
+        entityManager.flush();
+        entityManager.clear();
 
         // 此時只有共享工作區有科目，請求仍然是對自己的工作區送出。
         mockMvc.perform(
@@ -1764,7 +1925,18 @@ class WorkspaceIntegrationTest extends IntegrationTestSupport {
             """, Long.class, ledgerId))
             .isZero();
 
-        // 確認失敗沒有新增帳戶後，才補上自己工作區的科目。
+        int reactivatedChartOfAccountCount = jdbcTemplate.update("""
+            UPDATE chart_of_accounts
+            SET is_active = TRUE
+            WHERE workspace_id = ?
+            AND code = 'CASH_ON_HAND'
+            """, workspaceId.longValue());
+
+        assertThat(reactivatedChartOfAccountCount).isEqualTo(1);
+
+        entityManager.flush();
+        entityManager.clear();
+
         long cashChartOfAccountId = insertChartOfAccount(
             workspaceId.longValue(), "ASSET", "CASH_ON_HAND", "庫存現金"
         );
@@ -3783,6 +3955,88 @@ class WorkspaceIntegrationTest extends IntegrationTestSupport {
 
         BigDecimal debtAmount = new BigDecimal("3000");
 
+        Long originalEquityChartOfAccountId = jdbcTemplate.queryForObject("""
+            SELECT chart_of_account_id
+            FROM accounts
+            WHERE id = ?
+            """, Long.class, openingEquityAccountId);
+
+        // 建立同屬 EQUITY，但用途不同的科目。
+        long generalEquityChartOfAccountId = insertChartOfAccount(
+            workspaceId.longValue(),
+            "EQUITY",
+            "GENERAL_EQUITY",
+            "一般權益"
+        );
+
+        // 模擬期初權益帳戶被錯誤綁定至一般權益科目。
+        int updatedEquityAccountCount = jdbcTemplate.update("""
+            UPDATE accounts
+            SET chart_of_account_id = ?
+            WHERE id = ?
+            """, generalEquityChartOfAccountId, openingEquityAccountId);
+
+        assertThat(updatedEquityAccountCount).isEqualTo(1);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // 嘗試執行信用卡期初入帳。
+        assertThatThrownBy(() ->
+            accountOpeningBalanceService.postOpeningBalance(
+                userId,
+                workspaceId.longValue(),
+                ledgerId,
+                creditCardAccountId,
+                new PostAccountOpeningBalanceRequest(
+                    debtAmount,
+                    LocalDate.of(2026, 12, 1)
+                )
+            )
+        ).isInstanceOfSatisfying(
+            BusinessException.class,
+            exception -> assertThat(exception.getCode())
+                .isEqualTo("OPENING_EQUITY_CHART_OF_ACCOUNT_UNAVAILABLE")
+        );
+
+        // 信用卡沒有新增期初入帳紀錄。
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT COUNT(*)
+            FROM account_opening_balances
+            WHERE account_id = ?
+            """, Long.class, creditCardAccountId))
+            .isZero();
+
+        // 只保留原本現金入帳的傳票及兩筆分錄。
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT COUNT(*) FROM journal_entries
+            """, Long.class))
+            .isEqualTo(1L);
+
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT COUNT(*) FROM transaction_entries
+            """, Long.class))
+            .isEqualTo(2L);
+
+        // 確認信用卡與期初權益帳戶的餘額沒有異動。
+        assertThat(jdbcTemplate.queryForObject(
+            balanceSql, BigDecimal.class, creditCardAccountId
+        )).isEqualByComparingTo(BigDecimal.ZERO);
+
+        assertThat(jdbcTemplate.queryForObject(
+            balanceSql, BigDecimal.class, openingEquityAccountId
+        )).isEqualByComparingTo(amount);
+
+        // 恢復正確的期初權益科目關聯。
+        jdbcTemplate.update("""
+            UPDATE accounts
+            SET chart_of_account_id = ?
+            WHERE id = ?
+            """, originalEquityChartOfAccountId, openingEquityAccountId);
+
+        entityManager.flush();
+        entityManager.clear();
+
         accountOpeningBalanceService.postOpeningBalance(
             userId, workspaceId.longValue(), ledgerId, creditCardAccountId,
             new PostAccountOpeningBalanceRequest(debtAmount, LocalDate.of(2026, 12, 1))
@@ -4071,6 +4325,77 @@ class WorkspaceIntegrationTest extends IntegrationTestSupport {
 
         assertThat(jdbcTemplate.queryForObject(openingBalanceCountSql, Long.class, accountId))
             .isZero();
+
+        // 模擬科目已停用，但帳戶仍然啟用的異常資料。
+        int deactivatedChartOfAccountCount = jdbcTemplate.update("""
+            UPDATE chart_of_accounts
+            SET is_active = FALSE
+            WHERE id = (
+                SELECT chart_of_account_id
+                FROM accounts
+                WHERE id = ?
+            )
+            """, accountId);
+
+        assertThat(deactivatedChartOfAccountCount).isEqualTo(1);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // 科目不可用，不得進行期初入帳。
+        mockMvc.perform(
+                post(openingBalancePath,
+                    workspaceId.longValue(), ledgerId, accountId)
+                    .header(HttpHeaders.AUTHORIZATION, authorization)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(validRequest)
+            )
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code")
+                .value("CHART_OF_ACCOUNT_UNAVAILABLE"));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // 確認沒有建立期初入帳紀錄。
+        assertThat(jdbcTemplate.queryForObject(
+            openingBalanceCountSql, Long.class, accountId
+        )).isZero();
+
+        // 確認沒有新增會計傳票。
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT COUNT(*) FROM journal_entries
+            """, Long.class))
+            .isZero();
+
+        // 確認沒有新增交易分錄。
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT COUNT(*) FROM transaction_entries
+            """, Long.class))
+            .isZero();
+
+        // 確認帳戶餘額沒有異動。
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT current_balance FROM accounts
+            WHERE id = ?
+            """, BigDecimal.class, accountId))
+            .isEqualByComparingTo(BigDecimal.ZERO);
+
+        // 恢復科目啟用，讓原本的成功入帳測試能繼續執行。
+        int reactivatedChartOfAccountCount = jdbcTemplate.update("""
+            UPDATE chart_of_accounts
+            SET is_active = TRUE
+            WHERE id = (
+                SELECT chart_of_account_id
+                FROM accounts
+                WHERE id = ?
+            )
+            """, accountId);
+
+        assertThat(reactivatedChartOfAccountCount).isEqualTo(1);
+
+        entityManager.flush();
+        entityManager.clear();
 
         mockMvc.perform(
                 post(openingBalancePath, workspaceId.longValue(), ledgerId, accountId)
@@ -4605,67 +4930,6 @@ class WorkspaceIntegrationTest extends IntegrationTestSupport {
         );
 
         return new LedgerReferenceFixture(ledgerTypeId, currencyId);
-    }
-
-    private void insertAccountClassDefinitions() {
-        jdbcTemplate.update("""
-            INSERT INTO normal_balance_types (
-                code, name, is_active, created_date, updated_date
-            )
-            VALUES
-                ('DEBIT', '借方', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-                ('CREDIT', '貸方', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-            """);
-
-        jdbcTemplate.update("""
-            INSERT INTO account_classes (
-                normal_balance_type_id, code, name, net_worth_direction,
-                is_active, created_date, updated_date
-            )
-            SELECT id, 'ASSET', '資產', 1, TRUE,
-                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-            FROM normal_balance_types WHERE code = 'DEBIT'
-            """);
-
-        jdbcTemplate.update("""
-            INSERT INTO account_classes (
-                normal_balance_type_id, code, name, net_worth_direction,
-                is_active, created_date, updated_date
-            )
-            SELECT id, 'LIABILITY', '負債', -1, TRUE,
-                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-            FROM normal_balance_types WHERE code = 'CREDIT'
-            """);
-
-        jdbcTemplate.update("""
-            INSERT INTO account_classes (
-                normal_balance_type_id, code, name, net_worth_direction,
-                is_active, created_date, updated_date
-            )
-            SELECT id, 'EQUITY', '權益', 0, TRUE,
-                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-            FROM normal_balance_types WHERE code = 'CREDIT'
-            """);
-
-        jdbcTemplate.update("""
-            INSERT INTO account_classes (
-                normal_balance_type_id, code, name, net_worth_direction,
-                is_active, created_date, updated_date
-            )
-            SELECT id, 'INCOME', '收入', 0, TRUE,
-                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-            FROM normal_balance_types WHERE code = 'CREDIT'
-            """);
-
-        jdbcTemplate.update("""
-            INSERT INTO account_classes (
-                normal_balance_type_id, code, name, net_worth_direction,
-                is_active, created_date, updated_date
-            )
-            SELECT id, 'EXPENSE', '費用', 0, TRUE,
-                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-            FROM normal_balance_types WHERE code = 'DEBIT'
-            """);
     }
 
     private long insertChartOfAccount(

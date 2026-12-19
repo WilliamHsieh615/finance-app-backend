@@ -60,8 +60,9 @@ class AccountOpeningBalanceRollbackIntegrationTest extends IntegrationTestSuppor
             """);
 
         insertAccountClassDefinitions();
-
         insertChartOfAccountTemplateDefinitions();
+        insertChartOfAccountChangeTypeDefinitions();
+        insertWorkspaceCreatePermission();
     }
 
     @Autowired
@@ -301,65 +302,4 @@ class AccountOpeningBalanceRollbackIntegrationTest extends IntegrationTestSuppor
     }
 
     private record LedgerReferenceFixture(Long ledgerTypeId, Long currencyId) {}
-
-    private void insertAccountClassDefinitions() {
-        jdbcTemplate.update("""
-            INSERT INTO normal_balance_types (
-                code, name, is_active, created_date, updated_date
-            )
-            VALUES
-                ('DEBIT', '借方', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-                ('CREDIT', '貸方', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-            """);
-
-        jdbcTemplate.update("""
-            INSERT INTO account_classes (
-                normal_balance_type_id, code, name, net_worth_direction,
-                is_active, created_date, updated_date
-            )
-            SELECT id, 'ASSET', '資產', 1, TRUE,
-                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-            FROM normal_balance_types WHERE code = 'DEBIT'
-            """);
-
-        jdbcTemplate.update("""
-            INSERT INTO account_classes (
-                normal_balance_type_id, code, name, net_worth_direction,
-                is_active, created_date, updated_date
-            )
-            SELECT id, 'LIABILITY', '負債', -1, TRUE,
-                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-            FROM normal_balance_types WHERE code = 'CREDIT'
-            """);
-
-        jdbcTemplate.update("""
-            INSERT INTO account_classes (
-                normal_balance_type_id, code, name, net_worth_direction,
-                is_active, created_date, updated_date
-            )
-            SELECT id, 'EQUITY', '權益', 0, TRUE,
-                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-            FROM normal_balance_types WHERE code = 'CREDIT'
-            """);
-
-        jdbcTemplate.update("""
-            INSERT INTO account_classes (
-                normal_balance_type_id, code, name, net_worth_direction,
-                is_active, created_date, updated_date
-            )
-            SELECT id, 'INCOME', '收入', 0, TRUE,
-                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-            FROM normal_balance_types WHERE code = 'CREDIT'
-            """);
-
-        jdbcTemplate.update("""
-            INSERT INTO account_classes (
-                normal_balance_type_id, code, name, net_worth_direction,
-                is_active, created_date, updated_date
-            )
-            SELECT id, 'EXPENSE', '費用', 0, TRUE,
-                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-            FROM normal_balance_types WHERE code = 'DEBIT'
-            """);
-    }
 }

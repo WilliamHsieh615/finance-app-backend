@@ -1420,4 +1420,144 @@ public abstract class IntegrationTestSupport {
                 ON coat.code = 'BASIC'
             """);
     }
+
+    protected void insertWorkspaceCreatePermission() {
+
+        jdbcTemplate.update("""
+            INSERT INTO permission_types (
+                code, name, note, is_active,
+                created_date, updated_date
+            )
+            VALUES (
+                'WORKSPACE_MANAGEMENT',
+                '工作區管理',
+                '工作區相關全域權限',
+                TRUE,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+            )
+            """);
+
+        jdbcTemplate.update("""
+            INSERT INTO permissions (
+                permission_type_id,
+                code, name, note, is_active,
+                created_date, updated_date
+            )
+            SELECT id,
+                'WORKSPACE_CREATE',
+                '建立工作區',
+                '允許使用者建立自己的工作區',
+                TRUE,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+            FROM permission_types
+            WHERE code = 'WORKSPACE_MANAGEMENT'
+            """);
+
+        jdbcTemplate.update("""
+            INSERT INTO role_permissions (
+                role_id, permission_id, is_active,
+                created_date, updated_date
+            )
+            SELECT r.id, p.id, TRUE,
+                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            FROM roles r
+            CROSS JOIN permissions p
+            WHERE r.code = 'USER'
+            AND p.code = 'WORKSPACE_CREATE'
+            """);
+    }
+
+    protected void insertAccountClassDefinitions() {
+        jdbcTemplate.update("""
+            INSERT INTO normal_balance_types (
+                code, name, is_active, created_date, updated_date
+            )
+            VALUES
+                ('DEBIT', '借方', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+                ('CREDIT', '貸方', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+            """);
+
+        jdbcTemplate.update("""
+            INSERT INTO account_classes (
+                normal_balance_type_id, code, name, net_worth_direction,
+                is_active, created_date, updated_date
+            )
+            SELECT id, 'ASSET', '資產', 1, TRUE,
+                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            FROM normal_balance_types WHERE code = 'DEBIT'
+            """);
+
+        jdbcTemplate.update("""
+            INSERT INTO account_classes (
+                normal_balance_type_id, code, name, net_worth_direction,
+                is_active, created_date, updated_date
+            )
+            SELECT id, 'LIABILITY', '負債', -1, TRUE,
+                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            FROM normal_balance_types WHERE code = 'CREDIT'
+            """);
+
+        jdbcTemplate.update("""
+            INSERT INTO account_classes (
+                normal_balance_type_id, code, name, net_worth_direction,
+                is_active, created_date, updated_date
+            )
+            SELECT id, 'EQUITY', '權益', 0, TRUE,
+                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            FROM normal_balance_types WHERE code = 'CREDIT'
+            """);
+
+        jdbcTemplate.update("""
+            INSERT INTO account_classes (
+                normal_balance_type_id, code, name, net_worth_direction,
+                is_active, created_date, updated_date
+            )
+            SELECT id, 'INCOME', '收入', 0, TRUE,
+                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            FROM normal_balance_types WHERE code = 'CREDIT'
+            """);
+
+        jdbcTemplate.update("""
+            INSERT INTO account_classes (
+                normal_balance_type_id, code, name, net_worth_direction,
+                is_active, created_date, updated_date
+            )
+            SELECT id, 'EXPENSE', '費用', 0, TRUE,
+                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            FROM normal_balance_types WHERE code = 'DEBIT'
+            """);
+    }
+
+    protected void insertChartOfAccountChangeTypeDefinitions() {
+
+        jdbcTemplate.update("""
+            INSERT INTO chart_of_account_change_types (
+                code, name, is_active
+            )
+            VALUES
+                ('INITIALIZED', '系統初始化科目', TRUE),
+                ('CREATED', '建立自訂科目', TRUE),
+                ('UPDATED', '修改會計科目', TRUE),
+                ('DEACTIVATED', '停用會計科目', TRUE),
+                ('REACTIVATED', '恢復啟用會計科目', TRUE),
+                ('DELETED', '軟刪除會計科目', TRUE)
+            """);
+    }
+
+    protected void insertChartOfAccountTemplateChangeTypeDefinitions() {
+
+        jdbcTemplate.update("""
+            INSERT INTO chart_of_account_template_change_types (
+                code, name, is_active
+            )
+            VALUES
+                ('CREATED', '建立會計科目範本', TRUE),
+                ('UPDATED', '修改會計科目範本', TRUE),
+                ('DEACTIVATED', '停用會計科目範本', TRUE),
+                ('REACTIVATED', '恢復啟用會計科目範本', TRUE),
+                ('DELETED', '軟刪除會計科目範本', TRUE)
+            """);
+    }
 }

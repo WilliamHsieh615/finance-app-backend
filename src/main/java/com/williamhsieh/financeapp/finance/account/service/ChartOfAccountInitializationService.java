@@ -16,24 +16,28 @@ import com.williamhsieh.financeapp.finance.account.repository.ChartOfAccountTemp
 import com.williamhsieh.financeapp.shared.exception.BusinessException;
 import com.williamhsieh.financeapp.workspace.entity.Workspace;
 import com.williamhsieh.financeapp.finance.account.constant.RequiredChartOfAccounts;
+import com.williamhsieh.financeapp.finance.account.constant.ChartOfAccountChangeTypeCodes;
+import com.williamhsieh.financeapp.finance.account.model.ChartOfAccountSnapshot;
+import com.williamhsieh.financeapp.finance.account.constant.ChartOfAccountTemplateCodes;
 
 @Service
 public class ChartOfAccountInitializationService {
 
-    private static final String DEFAULT_TEMPLATE_CODE = "BASIC";
-
     private final ChartOfAccountRepository chartOfAccountRepository;
     private final ChartOfAccountTemplateRepository chartOfAccountTemplateRepository;
     private final ChartOfAccountTemplateItemRepository chartOfAccountTemplateItemRepository;
+    private final ChartOfAccountAuditService chartOfAccountAuditService;
 
     public ChartOfAccountInitializationService(
         ChartOfAccountRepository chartOfAccountRepository,
         ChartOfAccountTemplateRepository chartOfAccountTemplateRepository,
-        ChartOfAccountTemplateItemRepository chartOfAccountTemplateItemRepository
+        ChartOfAccountTemplateItemRepository chartOfAccountTemplateItemRepository,
+        ChartOfAccountAuditService chartOfAccountAuditService
     ) {
         this.chartOfAccountRepository = chartOfAccountRepository;
         this.chartOfAccountTemplateRepository = chartOfAccountTemplateRepository;
         this.chartOfAccountTemplateItemRepository = chartOfAccountTemplateItemRepository;
+        this.chartOfAccountAuditService = chartOfAccountAuditService;
     }
 
     @Transactional
@@ -42,7 +46,7 @@ public class ChartOfAccountInitializationService {
         ChartOfAccountTemplate chartOfAccountTemplate =
             chartOfAccountTemplateRepository
                 .findByCodeAndActiveTrueAndDeletedDateIsNull(
-                    DEFAULT_TEMPLATE_CODE
+                    ChartOfAccountTemplateCodes.BASIC
                 )
                 .orElseThrow(() -> new BusinessException(
                     HttpStatus.CONFLICT,
@@ -109,7 +113,23 @@ public class ChartOfAccountInitializationService {
             chartOfAccountTemplateItem.isSystem()
         );
 
-        chartOfAccountRepository.save(chartOfAccount);
+        ChartOfAccount savedChartOfAccount =
+            chartOfAccountRepository.save(chartOfAccount);
+
+        ChartOfAccountSnapshot newSnapshot =
+            ChartOfAccountSnapshot.from(savedChartOfAccount);
+
+        Long changedByUserId = workspace.getCreatedByUser() == null
+            ? null
+            : workspace.getCreatedByUser().getId();
+
+        chartOfAccountAuditService.recordChange(
+            savedChartOfAccount,
+            ChartOfAccountChangeTypeCodes.INITIALIZED,
+            changedByUserId,
+            null,
+            newSnapshot
+        );
     }
 
     private void validateRequiredChartOfAccounts(

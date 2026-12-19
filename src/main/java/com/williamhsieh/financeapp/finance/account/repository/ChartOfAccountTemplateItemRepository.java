@@ -17,4 +17,8 @@ public interface ChartOfAccountTemplateItemRepository
         findAllByChartOfAccountTemplate_IdAndActiveTrueAndDeletedDateIsNullOrderByIdAsc(
             Long chartOfAccountTemplateId
         );
+
+    boolean existsByChartOfAccountTemplate_IdAndDeletedDateIsNull(
+        Long templateId
+    );
 }

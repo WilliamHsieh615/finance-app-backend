@@ -116,6 +116,8 @@ public class AccountOpeningBalanceService {
             );
         }
 
+        validateAccountChartOfAccount(account, workspaceId);
+
         if (accountOpeningBalanceRepository.findByAccountIdForUpdate(account.getId()).isPresent()) {
             throw new BusinessException(
                 HttpStatus.CONFLICT,
@@ -182,6 +184,22 @@ public class AccountOpeningBalanceService {
 
         Account openingEquityAccount = openingEquityAccountService
             .getOrCreateOpeningEquityAccount(workspaceId, ledgerId, account.getCurrency().getId());
+
+        validateAccountChartOfAccount(
+            openingEquityAccount, workspaceId
+        );
+
+        if (!"OPENING_BALANCE_EQUITY".equals(
+                openingEquityAccount.getChartOfAccount().getCode()
+            )
+            || !openingEquityAccount.getChartOfAccount().isSystem()) {
+
+            throw new BusinessException(
+                HttpStatus.CONFLICT,
+                "OPENING_EQUITY_CHART_OF_ACCOUNT_UNAVAILABLE",
+                "期初權益帳戶未關聯有效的系統期初權益科目"
+            );
+        }
 
         User user = userRepository.getReferenceById(userId);
 
@@ -383,4 +401,26 @@ public class AccountOpeningBalanceService {
         TransactionStatus transactionStatus,
         TransactionType transactionType
     ) {}
+
+    private void validateAccountChartOfAccount(
+        Account account,
+        Long workspaceId
+    ) {
+        var chartOfAccount = account.getChartOfAccount();
+        var accountClass = chartOfAccount.getAccountClass();
+
+        if (!chartOfAccount.isAvailable()
+            || !chartOfAccount.getWorkspace().getId().equals(workspaceId)
+            || !accountClass.getId()
+                .equals(account.getAccountType().getAccountClass().getId())
+            || !accountClass.isActive()
+            || accountClass.getDeletedDate() != null) {
+
+            throw new BusinessException(
+                HttpStatus.CONFLICT,
+                "CHART_OF_ACCOUNT_UNAVAILABLE",
+                "帳戶關聯的會計科目目前不可用，無法執行期初入帳"
+            );
+        }
+    }
 }

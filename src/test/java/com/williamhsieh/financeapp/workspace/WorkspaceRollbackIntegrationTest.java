@@ -28,6 +28,9 @@ class WorkspaceRollbackIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void rollsBackWorkspaceWhenOwnerCannotBeSaved() {
+
+        insertWorkspaceCreatePermission();
+        
         String suffix = UUID.randomUUID().toString();
         String typeCode = "TEST_" + suffix.toUpperCase(java.util.Locale.ROOT);
         String name = "Rollback test " + suffix;

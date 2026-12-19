@@ -54,4 +54,12 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
         @Param("accountId") Long accountId,
         @Param("ledgerId") Long ledgerId
     );
+
+    boolean existsByChartOfAccount_Id(
+        Long chartOfAccountId
+    );
+
+    boolean existsByChartOfAccount_IdAndActiveTrueAndDeletedDateIsNull(
+        Long chartOfAccountId
+    );
 }

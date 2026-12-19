@@ -1,16 +1,19 @@
-package com.williamhsieh.financeapp
-    .identity.authorization.service;
+package com.williamhsieh.financeapp.identity.authorization.service;
 
-import java.time.LocalDateTime;
+import java.util.Objects;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.williamhsieh.financeapp.identity.authorization.entity.Permission;
 import com.williamhsieh.financeapp.identity.authorization.entity.PermissionChangeLog;
 import com.williamhsieh.financeapp.identity.authorization.entity.PermissionChangeType;
 import com.williamhsieh.financeapp.identity.authorization.entity.PermissionType;
+import com.williamhsieh.financeapp.identity.authorization.model.PermissionSnapshot;
 import com.williamhsieh.financeapp.identity.authorization.repository.PermissionChangeLogRepository;
 import com.williamhsieh.financeapp.identity.authorization.repository.PermissionChangeTypeRepository;
+import com.williamhsieh.financeapp.identity.authorization.repository.PermissionTypeRepository;
 import com.williamhsieh.financeapp.identity.user.entity.User;
 import com.williamhsieh.financeapp.identity.user.repository.UserRepository;
 
@@ -18,42 +21,31 @@ import com.williamhsieh.financeapp.identity.user.repository.UserRepository;
 public class PermissionChangeAuditService {
 
     private final PermissionChangeTypeRepository
-        changeTypeRepository;
+        permissionChangeTypeRepository;
 
     private final PermissionChangeLogRepository
-        changeLogRepository;
+        permissionChangeLogRepository;
 
+    private final PermissionTypeRepository permissionTypeRepository;
     private final UserRepository userRepository;
 
     public PermissionChangeAuditService(
-        PermissionChangeTypeRepository
-            changeTypeRepository,
-        PermissionChangeLogRepository
-            changeLogRepository,
+        PermissionChangeTypeRepository permissionChangeTypeRepository,
+        PermissionChangeLogRepository permissionChangeLogRepository,
+        PermissionTypeRepository permissionTypeRepository,
         UserRepository userRepository
     ) {
-        this.changeTypeRepository =
-            changeTypeRepository;
+        this.permissionChangeTypeRepository =
+            permissionChangeTypeRepository;
 
-        this.changeLogRepository =
-            changeLogRepository;
+        this.permissionChangeLogRepository =
+            permissionChangeLogRepository;
 
-        this.userRepository =
-            userRepository;
+        this.permissionTypeRepository = permissionTypeRepository;
+        this.userRepository = userRepository;
     }
 
-    public PermissionState capture(
-        Permission permission
-    ) {
-        return new PermissionState(
-            permission.getPermissionType(),
-            permission.getName(),
-            permission.getNote(),
-            permission.isActive(),
-            permission.getDeletedDate()
-        );
-    }
-
+    @Transactional(propagation = Propagation.MANDATORY)
     public void recordCreated(
         Permission permission,
         Long changedByUserId,
@@ -64,22 +56,23 @@ public class PermissionChangeAuditService {
             changedByUserId,
             changeTypeCode,
             null,
-            capture(permission)
+            PermissionSnapshot.from(permission)
         );
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
     public void recordChanged(
         Permission permission,
         Long changedByUserId,
         String changeTypeCode,
-        PermissionState previousState
+        PermissionSnapshot previousSnapshot
     ) {
         recordChange(
             permission,
             changedByUserId,
             changeTypeCode,
-            previousState,
-            capture(permission)
+            previousSnapshot,
+            PermissionSnapshot.from(permission)
         );
     }
 
@@ -87,82 +80,61 @@ public class PermissionChangeAuditService {
         Permission permission,
         Long changedByUserId,
         String changeTypeCode,
-        PermissionState previousState,
-        PermissionState newState
+        PermissionSnapshot previousSnapshot,
+        PermissionSnapshot newSnapshot
     ) {
+        if (Objects.equals(previousSnapshot, newSnapshot)) {
+            return;
+        }
+
         PermissionChangeType changeType =
-            changeTypeRepository
+            permissionChangeTypeRepository
                 .findByCodeAndActiveTrueAndDeletedDateIsNull(
                     changeTypeCode
                 )
-                .orElseThrow(() ->
-                    new IllegalStateException(
-                        "找不到啟用中的權限異動類型：" +
-                            changeTypeCode
-                    )
-                );
+                .orElseThrow(() -> new IllegalStateException(
+                    "找不到啟用中的權限異動類型：" + changeTypeCode
+                ));
 
         User changedByUser = null;
 
         if (changedByUserId != null) {
-            changedByUser =
-                userRepository
-                    .findByIdAndDeletedDateIsNull(
-                        changedByUserId
-                    )
-                    .orElseThrow(() ->
-                        new IllegalStateException(
-                            "找不到執行權限異動的使用者"
-                        )
-                    );
+            changedByUser = userRepository
+                .findByIdAndDeletedDateIsNull(changedByUserId)
+                .orElseThrow(() -> new IllegalStateException(
+                    "找不到執行權限異動的使用者"
+                ));
         }
 
-        PermissionChangeLog changeLog =
+        PermissionType previousPermissionType =
+            resolvePermissionType(previousSnapshot);
+
+        PermissionType newPermissionType =
+            resolvePermissionType(newSnapshot);
+
+        PermissionChangeLog permissionChangeLog =
             new PermissionChangeLog(
                 permission,
                 changeType,
                 changedByUser,
-
-                previousState == null
-                    ? null
-                    : previousState.permissionType(),
-
-                newState.permissionType(),
-
-                previousState == null
-                    ? null
-                    : previousState.name(),
-
-                newState.name(),
-
-                previousState == null
-                    ? null
-                    : previousState.note(),
-
-                newState.note(),
-
-                previousState == null
-                    ? null
-                    : previousState.active(),
-
-                newState.active(),
-
-                previousState == null
-                    ? null
-                    : previousState.deletedDate(),
-
-                newState.deletedDate()
+                previousPermissionType,
+                newPermissionType,
+                previousSnapshot,
+                newSnapshot
             );
 
-        changeLogRepository.save(changeLog);
+        permissionChangeLogRepository.save(permissionChangeLog);
     }
 
-    public record PermissionState(
-        PermissionType permissionType,
-        String name,
-        String note,
-        Boolean active,
-        LocalDateTime deletedDate
+    private PermissionType resolvePermissionType(
+        PermissionSnapshot snapshot
     ) {
+        if (snapshot == null) {
+            return null;
+        }
+
+        return permissionTypeRepository.getReferenceById(
+            Objects.requireNonNull(snapshot.permissionTypeId())
+        );
     }
 }

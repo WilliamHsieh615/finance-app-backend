@@ -22,6 +22,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -30,6 +31,7 @@ import com.williamhsieh.financeapp.identity.authorization.constant.RoleChangeTyp
 import com.williamhsieh.financeapp.identity.authorization.entity.Role;
 import com.williamhsieh.financeapp.identity.authorization.repository.RoleRepository;
 import com.williamhsieh.financeapp.identity.authorization.service.RoleChangeAuditService;
+import com.williamhsieh.financeapp.identity.authorization.model.RoleSnapshot;
 
 class RoleManagementIntegrationTest
     extends IntegrationTestSupport {
@@ -6938,6 +6940,7 @@ class RoleManagementIntegrationTest
     }
 
     @Test
+    @Transactional
     void roleChangeAuditServiceSupportsSystemChangeWithoutUser() {
 
         Role role =
@@ -6945,11 +6948,7 @@ class RoleManagementIntegrationTest
                 .findByCodeIgnoreCase("SUPPORT")
                 .orElseThrow();
 
-        RoleChangeAuditService.RoleState
-            previousState =
-                roleChangeAuditService.capture(
-                    role
-                );
+        RoleSnapshot previousSnapshot = RoleSnapshot.from(role);
 
         /*
         * 模擬系統自動修改後的新狀態。
@@ -6964,7 +6963,7 @@ class RoleManagementIntegrationTest
             role,
             null,
             RoleChangeTypeCodes.UPDATED,
-            previousState
+            previousSnapshot
         );
 
         Long logCount =
@@ -7047,6 +7046,49 @@ class RoleManagementIntegrationTest
 
         assertThat(newActive)
             .isTrue();
+    }
+
+    @Test
+    @Transactional
+    void doesNotRecordRoleChangeWhenValuesAreUnchanged() {
+
+        Role role = roleRepository
+            .findByCodeIgnoreCase("SUPPORT")
+            .orElseThrow();
+
+        RoleSnapshot previousSnapshot =
+            RoleSnapshot.from(role);
+
+        Long previousChangeLogCount = jdbcTemplate.queryForObject("""
+            SELECT COUNT(*)
+            FROM role_change_logs
+            WHERE role_id = ?
+            """, Long.class, role.getId());
+
+        // 使用原本相同的名稱及備註。
+        role.updateDetails(
+            role.getName(),
+            role.getNote()
+        );
+
+        roleChangeAuditService.recordChanged(
+            role,
+            null,
+            RoleChangeTypeCodes.UPDATED,
+            previousSnapshot
+        );
+
+        assertThat(RoleSnapshot.from(role))
+            .isEqualTo(previousSnapshot);
+
+        Long newChangeLogCount = jdbcTemplate.queryForObject("""
+            SELECT COUNT(*)
+            FROM role_change_logs
+            WHERE role_id = ?
+            """, Long.class, role.getId());
+
+        assertThat(newChangeLogCount)
+            .isEqualTo(previousChangeLogCount);
     }
 
     @Test

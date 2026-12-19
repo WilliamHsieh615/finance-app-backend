@@ -30,4 +30,25 @@ public interface ChartOfAccountRepository
         findAllByWorkspace_IdAndDeletedDateIsNullOrderByCodeAsc(
             Long workspaceId
         );
+
+    @EntityGraph(attributePaths = {
+        "accountClass",
+        "accountClass.normalBalanceType"
+    })
+    Optional<ChartOfAccount>
+        findByIdAndWorkspace_IdAndDeletedDateIsNull(
+            Long chartOfAccountId,
+            Long workspaceId
+        );
+
+    boolean existsByWorkspace_IdAndCodeAndIdNot(
+        Long workspaceId,
+        String code,
+        Long chartOfAccountId
+    );
+
+    boolean existsByIdAndWorkspace_Id(
+        Long chartOfAccountId,
+        Long workspaceId
+    );
 }

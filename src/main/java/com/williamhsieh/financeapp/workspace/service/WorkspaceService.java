@@ -21,6 +21,8 @@ import com.williamhsieh.financeapp.workspace.repository.WorkspaceMemberRoleRepos
 import com.williamhsieh.financeapp.workspace.repository.WorkspaceRepository;
 import com.williamhsieh.financeapp.workspace.repository.WorkspaceTypeRepository;
 import com.williamhsieh.financeapp.finance.account.service.ChartOfAccountInitializationService;
+import com.williamhsieh.financeapp.identity.authorization.constant.PermissionCodes;
+import com.williamhsieh.financeapp.identity.authorization.service.PermissionAccessPolicy;
 
 @Service
 public class WorkspaceService {
@@ -35,6 +37,7 @@ public class WorkspaceService {
     private final UserRepository userRepository;
     private final ChartOfAccountInitializationService
     chartOfAccountInitializationService;
+    private final PermissionAccessPolicy permissionAccessPolicy;
 
     public WorkspaceService(
         WorkspaceRepository workspaceRepository,
@@ -42,7 +45,8 @@ public class WorkspaceService {
         WorkspaceTypeRepository workspaceTypeRepository,
         WorkspaceMemberRoleRepository workspaceMemberRoleRepository,
         UserRepository userRepository,
-        ChartOfAccountInitializationService chartOfAccountInitializationService
+        ChartOfAccountInitializationService chartOfAccountInitializationService,
+        PermissionAccessPolicy permissionAccessPolicy
     ) {
         this.workspaceRepository = workspaceRepository;
         this.workspaceMemberRepository = workspaceMemberRepository;
@@ -50,6 +54,7 @@ public class WorkspaceService {
         this.workspaceMemberRoleRepository = workspaceMemberRoleRepository;
         this.userRepository = userRepository;
         this.chartOfAccountInitializationService = chartOfAccountInitializationService;
+        this.permissionAccessPolicy = permissionAccessPolicy;
     }
 
     @Transactional
@@ -73,6 +78,11 @@ public class WorkspaceService {
                 "帳號目前無法建立工作區"
             );
         }
+
+        permissionAccessPolicy.requirePermission(
+            userId,
+            PermissionCodes.WORKSPACE_CREATE
+        );
 
         String typeCode = request.workspaceTypeCode()
             .strip()

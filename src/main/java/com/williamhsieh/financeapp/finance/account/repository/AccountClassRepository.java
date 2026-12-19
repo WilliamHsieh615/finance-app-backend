@@ -13,4 +13,9 @@ public interface AccountClassRepository
         findByCodeIgnoreCaseAndActiveTrueAndDeletedDateIsNull(
             String code
         );
+
+    Optional<AccountClass>
+        findByIdAndActiveTrueAndDeletedDateIsNull(
+            Long id
+        );
 }
