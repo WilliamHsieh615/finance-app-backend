@@ -1782,7 +1782,7 @@
     );
 
     -- (V1 DB AP)會計科目範本異動類型表
-    CREATE TABLE finance_app.chart_of_account_template_change_types (
+    CREATE TABLE chart_of_account_template_change_types (
         id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
         code                             VARCHAR(50)    NOT NULL,
         name                             VARCHAR(100)   NOT NULL,
@@ -1795,7 +1795,7 @@
     );
 
     -- (V1 DB AP)會計科目範本異動歷程表
-    CREATE TABLE finance_app.chart_of_account_template_change_logs (
+    CREATE TABLE chart_of_account_template_change_logs (
         id                                       BIGINT       AUTO_INCREMENT PRIMARY KEY,
         chart_of_account_template_id             BIGINT       NOT NULL,
         chart_of_account_template_change_type_id BIGINT       NOT NULL,
@@ -1826,6 +1826,65 @@
         FOREIGN KEY (chart_of_account_template_id) REFERENCES finance_app.chart_of_account_templates(id) ON DELETE RESTRICT ON UPDATE CASCADE,
         FOREIGN KEY (chart_of_account_template_change_type_id) REFERENCES finance_app.chart_of_account_template_change_types(id) ON DELETE RESTRICT ON UPDATE CASCADE,
         FOREIGN KEY (changed_by_user_id) REFERENCES finance_app.users(id) ON DELETE RESTRICT ON UPDATE CASCADE
+    );
+
+    -- (V1 DB AP)會計科目範本明細異動類型表
+    CREATE TABLE chart_of_account_template_item_change_types (
+        id                                       BIGINT       AUTO_INCREMENT PRIMARY KEY,
+        code                                     VARCHAR(50)  NOT NULL,
+        name                                     VARCHAR(100) NOT NULL,
+        note                                     VARCHAR(255) NULL,
+        is_active                                BOOLEAN      NOT NULL DEFAULT TRUE,
+    
+        created_date                             DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_date                             DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        deleted_date                             DATETIME     NULL,
+    
+        UNIQUE (code)
+    );
+
+    -- (V1 DB AP)會計科目範本明細異動歷程表
+    CREATE TABLE chart_of_account_template_item_change_logs (
+        id                                            BIGINT       AUTO_INCREMENT PRIMARY KEY,
+        chart_of_account_template_item_id             BIGINT       NOT NULL,
+        chart_of_account_template_item_change_type_id BIGINT       NOT NULL,
+        changed_by_user_id                            BIGINT       NULL,
+    
+        previous_account_class_id                     BIGINT       NULL,
+        new_account_class_id                          BIGINT       NULL,
+    
+        previous_code                                 VARCHAR(50)  NULL,
+        new_code                                      VARCHAR(50)  NULL,
+    
+        previous_name                                 VARCHAR(100) NULL,
+        new_name                                      VARCHAR(100) NULL,
+    
+        previous_note                                 VARCHAR(255) NULL,
+        new_note                                      VARCHAR(255) NULL,
+    
+        previous_is_system                            BOOLEAN      NULL,
+        new_is_system                                 BOOLEAN      NULL,
+    
+        previous_is_active                            BOOLEAN      NULL,
+        new_is_active                                 BOOLEAN      NULL,
+    
+        previous_deleted_date                         DATETIME     NULL,
+        new_deleted_date                              DATETIME     NULL,
+    
+        changed_date                                  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    
+        INDEX (chart_of_account_template_item_id),
+        INDEX (chart_of_account_template_item_change_type_id),
+        INDEX (changed_by_user_id),
+        INDEX (previous_account_class_id),
+        INDEX (new_account_class_id),
+        INDEX (changed_date),
+    
+        FOREIGN KEY (chart_of_account_template_item_id) REFERENCES finance_app.chart_of_account_template_items(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        FOREIGN KEY (chart_of_account_template_item_change_type_id) REFERENCES finance_app.chart_of_account_template_item_change_types(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        FOREIGN KEY (changed_by_user_id) REFERENCES finance_app.users(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        FOREIGN KEY (previous_account_class_id) REFERENCES finance_app.account_classes(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        FOREIGN KEY (new_account_class_id) REFERENCES finance_app.account_classes(id) ON DELETE RESTRICT ON UPDATE CASCADE
     );
 
     -- (V1 DB AP)會計科目表
