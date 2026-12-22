@@ -1967,6 +1967,8 @@
         chart_of_account_template_id     BIGINT         NOT NULL,
     
         sort_order                       INT            NOT NULL DEFAULT 0,
+        is_required                      BOOLEAN        NOT NULL DEFAULT FALSE,
+        is_default                       BOOLEAN        NOT NULL DEFAULT FALSE,
         is_active                        BOOLEAN        NOT NULL DEFAULT TRUE,
     
         created_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
