@@ -1960,6 +1960,28 @@
         FOREIGN KEY (new_account_class_id) REFERENCES account_classes(id) ON DELETE RESTRICT ON UPDATE CASCADE
     );
 
+    -- (V1 DB AP)工作區類型與會計科目範本關聯表
+    CREATE TABLE workspace_type_chart_of_account_templates (
+        id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
+        workspace_type_id                BIGINT         NOT NULL,
+        chart_of_account_template_id     BIGINT         NOT NULL,
+    
+        sort_order                       INT            NOT NULL DEFAULT 0,
+        is_active                        BOOLEAN        NOT NULL DEFAULT TRUE,
+    
+        created_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        deleted_date                     DATETIME       NULL,
+    
+        UNIQUE (workspace_type_id, chart_of_account_template_id),
+    
+        INDEX (workspace_type_id),
+        INDEX (chart_of_account_template_id),
+    
+        FOREIGN KEY (workspace_type_id) REFERENCES workspace_types(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        FOREIGN KEY (chart_of_account_template_id) REFERENCES chart_of_account_templates(id) ON DELETE RESTRICT ON UPDATE CASCADE
+    );
+
     -- (V1 DB AP)帳戶種類表
     CREATE TABLE account_types (
         id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
