@@ -2009,6 +2009,7 @@
 
         INDEX (account_class_id),
         UNIQUE (ledger_type_id, code),
+        
         FOREIGN KEY (ledger_type_id) REFERENCES ledger_types(id) ON DELETE RESTRICT ON UPDATE CASCADE,
         FOREIGN KEY (account_class_id) REFERENCES account_classes(id) ON DELETE RESTRICT ON UPDATE CASCADE,
         FOREIGN KEY (icon_id) REFERENCES icons(id) ON DELETE SET NULL ON UPDATE CASCADE,
@@ -2628,21 +2629,6 @@
         FOREIGN KEY (source_type_id) REFERENCES entity_types(id) ON DELETE SET NULL ON UPDATE CASCADE
     );
 
-    -- (V1 DB AP)分類範本表
-    CREATE TABLE category_templates (
-        id              BIGINT       AUTO_INCREMENT PRIMARY KEY,
-        code            VARCHAR(50)  NOT NULL,
-        name            VARCHAR(100) NOT NULL,
-        note            VARCHAR(255) NULL,
-        is_active       BOOLEAN      NOT NULL DEFAULT TRUE,
-    
-        created_date    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        updated_date    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        deleted_date    DATETIME     NULL,
-    
-        UNIQUE (code)
-    );
-
     -- (V1 DB AP)分類類型表
     CREATE TABLE category_types (
         id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
@@ -2654,7 +2640,78 @@
         updated_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         deleted_date                     DATETIME       NULL                             -- 刪除時間 (由後端寫入)
     );
+
+    -- (V1 DB AP)分類範本表
+    CREATE TABLE category_templates (
+        id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
+        code                             VARCHAR(50)    NOT NULL,
+        name                             VARCHAR(100)   NOT NULL,
+        note                             VARCHAR(255)   NULL,
+        is_active                        BOOLEAN        NOT NULL DEFAULT TRUE,
     
+        created_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        deleted_date                     DATETIME       NULL,
+    
+        UNIQUE (code)
+    );
+
+    -- (V1 DB AP)分類範本大分類表
+    CREATE TABLE category_template_groups (
+        id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
+        category_template_id             BIGINT         NOT NULL,
+        ledger_type_id                   BIGINT         NOT NULL,
+        category_type_id                 BIGINT         NOT NULL,
+    
+        code                             VARCHAR(50)    NOT NULL,
+        name                             VARCHAR(100)   NOT NULL,
+        icon_id                          BIGINT         NULL,
+        note                             VARCHAR(255)   NULL,
+        sort_order                       INT            NOT NULL DEFAULT 0,
+        is_system                        BOOLEAN        NOT NULL DEFAULT FALSE,
+        is_active                        BOOLEAN        NOT NULL DEFAULT TRUE,
+    
+        created_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_date                     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        deleted_date                     DATETIME       NULL,
+    
+        UNIQUE (category_template_id, ledger_type_id, code),
+    
+        INDEX (ledger_type_id),
+        INDEX (category_type_id),
+        INDEX (icon_id),
+    
+        FOREIGN KEY (category_template_id) REFERENCES category_templates(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        FOREIGN KEY (ledger_type_id) REFERENCES ledger_types(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        FOREIGN KEY (category_type_id) REFERENCES category_types(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        FOREIGN KEY (icon_id) REFERENCES icons(id) ON DELETE SET NULL ON UPDATE CASCADE
+    );
+
+    -- (V1 DB AP)分類範本小分類表
+    CREATE TABLE category_template_items (
+        id                          BIGINT       AUTO_INCREMENT PRIMARY KEY,
+        category_template_group_id  BIGINT       NOT NULL,
+    
+        code                        VARCHAR(50)  NOT NULL,
+        name                        VARCHAR(100) NOT NULL,
+        icon_id                     BIGINT       NULL,
+        note                        VARCHAR(255) NULL,
+        sort_order                  INT          NOT NULL DEFAULT 0,
+        is_system                   BOOLEAN      NOT NULL DEFAULT FALSE,
+        is_active                   BOOLEAN      NOT NULL DEFAULT TRUE,
+    
+        created_date                DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_date                DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        deleted_date                DATETIME     NULL,
+    
+        UNIQUE (category_template_group_id, code),
+    
+        INDEX (icon_id),
+    
+        FOREIGN KEY (category_template_group_id) REFERENCES category_template_groups(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        FOREIGN KEY (icon_id) REFERENCES icons(id) ON DELETE SET NULL ON UPDATE CASCADE
+    );
+
     -- (V1 DB AP)大分類表
     CREATE TABLE category_groups (
         id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
