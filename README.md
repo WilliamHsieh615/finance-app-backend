@@ -2628,6 +2628,21 @@
         FOREIGN KEY (source_type_id) REFERENCES entity_types(id) ON DELETE SET NULL ON UPDATE CASCADE
     );
 
+    -- (V1 DB AP)分類範本表
+    CREATE TABLE category_templates (
+        id              BIGINT       AUTO_INCREMENT PRIMARY KEY,
+        code            VARCHAR(50)  NOT NULL,
+        name            VARCHAR(100) NOT NULL,
+        note            VARCHAR(255) NULL,
+        is_active       BOOLEAN      NOT NULL DEFAULT TRUE,
+    
+        created_date    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_date    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        deleted_date    DATETIME     NULL,
+    
+        UNIQUE (code)
+    );
+
     -- (V1 DB AP)分類類型表
     CREATE TABLE category_types (
         id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
