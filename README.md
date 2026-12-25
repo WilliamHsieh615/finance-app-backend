@@ -1989,16 +1989,9 @@
         id                               BIGINT         AUTO_INCREMENT PRIMARY KEY,
         ledger_type_id                   BIGINT         NOT NULL,
         account_class_id                 BIGINT         NOT NULL,
+        default_chart_of_account_code    varchar(50)    NOT NULL,
         code                             VARCHAR(50)    NOT NULL,
-        name                             VARCHAR(100)   NOT NULL,                        -- 帳戶性質（如：
-                                                                                         -- 收支帳下的現金 cash、銀行 bank、信用卡 credit_card ，
-                                                                                         -- 投資帳下的股票 stock、基金 fund、債券 bond、外幣 forex、虛擬貨幣 crypto、
-                                                                                         --          貴金屬 gold/silver、定存 fixed_deposits、保險 insurance、
-                                                                                         --          期貨 futures、選擇權 option，
-                                                                                         -- 負債帳下的房貸 mortgage、信貸 personal_loan、車貸 auto_loan，
-                                                                                         -- 應收帳下的借出款 lent，
-                                                                                         -- 固定資產帳下的房貸產 property、汽車 automobile、機車 motorcycle、家電、3C
-                                                                                         -- 存貨帳下的生活用品或是備品
+        name                             VARCHAR(100)   NOT NULL,                        -- 帳戶性質
         icon_id                          BIGINT         NULL,
         is_contra                        BOOLEAN        NOT NULL DEFAULT FALSE,          -- 是否為相反 (用於判斷是否為該會計科目類別的負向，如 折舊、呆帳等)
         note                             VARCHAR(255),
