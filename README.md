@@ -4163,3 +4163,6 @@ POST auth/logout
     REST Countries
     ├── languages
     └── country_languages
+
+
+export JWT_SECRET="$(openssl rand -base64 32)"DB_PASSWORD="$DB_PASSWORD" ./mvnw spring-boot:run
